@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Animal Username Generator</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-alt: #f0f2f5;
+      --text: #15181c;
+      --muted: #5b6470;
+      --border: #d8dee6;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-text: #ffffff;
+      --ok: #15803d;
+      --err: #b91c1c;
+      --shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+      --radius: 14px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1216;
+        --surface: #171b22;
+        --surface-alt: #1f252f;
+        --text: #eef1f5;
+        --muted: #9aa4b2;
+        --border: #2c3440;
+        --accent: #3b82f6;
+        --accent-hover: #60a5fa;
+        --accent-text: #0b1220;
+        --ok: #4ade80;
+        --err: #f87171;
+        --shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+      background: var(--bg);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      padding: 1.5rem 1rem;
+    }
+
+    main {
+      width: min(100%, 34rem);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.75rem;
+    }
+
+    header {
+      margin-block-end: 1.5rem;
+    }
+
+    h1 {
+      margin: 0 0 0.35rem;
+      font-size: 1.5rem;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    button[type="submit"] {
+      font: inherit;
+      font-weight: 600;
+      font-size: 1rem;
+      width: 100%;
+      min-height: 48px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: var(--accent-text);
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    button[type="submit"]:hover {
+      background: var(--accent-hover);
+    }
+
+    button:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .results-section {
+      margin-block-start: 1.5rem;
+      padding-block-start: 1.25rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .results-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-block-end: 0.75rem;
+    }
+
+    .results-header h2 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .status-msg {
+      margin: 0 0 0.75rem;
+      font-size: 0.9rem;
+      color: var(--err);
+      min-height: 1.25em;
+    }
+
+    .results-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .result-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.65rem 0.85rem;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .username-text {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 1.15rem;
+      font-weight: 600;
+      word-break: break-all;
+    }
+
+    .copy {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      flex: none;
+    }
+
+    .copy-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      min-inline-size: 40px;
+      min-block-size: 40px;
+      padding: 0 0.65rem;
+      font: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .copy-button[data-copied] {
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+
+    .copy-button[data-failed] {
+      border-color: var(--err);
+      color: var(--err);
+    }
+
+    .copy-button .icon-check {
+      display: none;
+    }
+
+    .copy-button[data-copied] .icon-copy {
+      display: none;
+    }
+
+    .copy-button[data-copied] .icon-check {
+      display: inline;
+    }
+
+    .tip {
+      position: absolute;
+      inset-block-end: calc(100% + 6px);
+      inset-inline-end: 0;
+      padding: 0.25rem 0.5rem;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: var(--text);
+      color: var(--surface);
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    .copy-button[data-copied] + .tip,
+    .copy-button[data-failed] + .tip {
+      opacity: 1;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      button[type="submit"],
+      .tip {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Animal Username Generator</h1>
+      <p class="subtitle">Menghasilkan username kombinasi warna &amp; hewan bahasa Inggris (contoh: <code>redpanda</code>, <code>goldensquid</code>).</p>
+    </header>
+
+    <form id="generator-form" action="/api/generate" method="GET">
+      <button type="submit">Generate Username</button>
+    </form>
+
+    <section class="results-section" aria-labelledby="results-heading">
+      <div class="results-header">
+        <h2 id="results-heading">Hasil</h2>
+      </div>
+      <p id="error-status" class="status-msg" role="alert"></p>
+      <ul id="results-list" class="results-list" aria-live="polite"></ul>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById('generator-form');
+    const errorStatus = document.getElementById('error-status');
+    const resultsList = document.getElementById('results-list');
+
+    const timers = new WeakMap();
+    let lastMessage = '';
+
+    function report(button, ok) {
+      const tip = button.nextElementSibling;
+      clearTimeout(timers.get(button));
+      button.removeAttribute('data-copied');
+      button.removeAttribute('data-failed');
+      let message = ok ? 'Copied' : 'Copy failed';
+      if (message === lastMessage) message += '\u00A0';
+      lastMessage = message;
+      tip.textContent = '';
+      void button.offsetWidth;
+      button.setAttribute(ok ? 'data-copied' : 'data-failed', '');
+      requestAnimationFrame(() => {
+        tip.textContent = message;
+      });
+      timers.set(button, setTimeout(() => {
+        button.removeAttribute('data-copied');
+        button.removeAttribute('data-failed');
+        tip.textContent = '';
+      }, 2000));
+    }
+
+    async function copy(button, target) {
+      const text = target.innerText.trim();
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        report(button, true);
+      } catch {
+        report(button, false);
+      }
+    }
+
+    document.addEventListener('command', (event) => {
+      if (event.command.startsWith('--copy')) {
+        copy(event.source, event.target);
+      }
+    }, true);
+
+    if (!('CommandEvent' in window)) {
+      document.addEventListener('click', (event) => {
+        if (event.defaultPrevented) return;
+        const button = event.target.closest('button[command^="--copy"]');
+        if (!button) return;
+        const target = document.getElementById(button.getAttribute('commandfor'));
+        if (target) copy(button, target);
+      });
+    }
+
+    function renderUsernames(usernames) {
+      resultsList.replaceChildren();
+      usernames.forEach((name, idx) => {
+        const li = document.createElement('li');
+        li.className = 'result-item';
+
+        const code = document.createElement('span');
+        code.className = 'username-text';
+        code.id = `username-${idx}`;
+        code.textContent = name;
+
+        const copyWrap = document.createElement('span');
+        copyWrap.className = 'copy';
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'copy-button';
+        btn.setAttribute('command', '--copy');
+        btn.setAttribute('commandfor', code.id);
+        btn.setAttribute('aria-label', `Copy ${name}`);
+
+        const copyIcon = document.createElement('span');
+        copyIcon.className = 'icon-copy';
+        copyIcon.setAttribute('aria-hidden', 'true');
+        copyIcon.textContent = 'Copy';
+
+        const checkIcon = document.createElement('span');
+        checkIcon.className = 'icon-check';
+        checkIcon.setAttribute('aria-hidden', 'true');
+        checkIcon.textContent = '✓';
+
+        btn.append(copyIcon, checkIcon);
+
+        const tip = document.createElement('span');
+        tip.className = 'tip';
+        tip.setAttribute('role', 'status');
+
+        copyWrap.append(btn, tip);
+        li.append(code, copyWrap);
+        resultsList.append(li);
+      });
+    }
+
+    async function fetchAndRender() {
+      errorStatus.textContent = '';
+      try {
+        const res = await fetch('/api/generate');
+        const data = await res.json();
+        if (!res.ok) {
+          errorStatus.textContent = data.error || 'Gagal membuat username.';
+          return;
+        }
+        renderUsernames(data.usernames || []);
+      } catch {
+        errorStatus.textContent = 'Tidak dapat terhubung ke server.';
+      }
+    }
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      fetchAndRender();
+    });
+
+    fetchAndRender();
+  </script>
+</body>
+</html>
