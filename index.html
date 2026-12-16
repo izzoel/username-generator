@@ -50,8 +50,11 @@
       line-height: 1.5;
       background: var(--bg);
       color: var(--text);
-      display: grid;
-      place-items: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.25rem;
       padding: 1.5rem 1rem;
     }
 
@@ -120,6 +123,76 @@
     .results-header h2 {
       margin: 0;
       font-size: 1rem;
+    }
+
+    .counter-footer {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      padding: 0.35rem 1rem 0.35rem 0.4rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      box-shadow: var(--shadow);
+    }
+
+    .counter-label {
+      font-size: 0.9rem;
+      color: var(--muted);
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .generate-counter {
+      display: grid;
+      place-items: center;
+      min-inline-size: 2.15rem;
+      min-block-size: 2.15rem;
+      padding: 0 0.45rem;
+      overflow: hidden;
+      font-size: 0.9rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent-text);
+      background: var(--accent);
+      border-radius: 999px;
+      box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 35%, transparent);
+    }
+
+    #generate-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .digit {
+      display: inline-block;
+    }
+
+    .digit[data-up] {
+      animation: count-up 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .generate-counter[data-bump] {
+      animation: badge-pop 0.25s ease;
+    }
+
+    @keyframes count-up {
+      0% {
+        opacity: 0;
+        transform: translateY(0.75em);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes badge-pop {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.15); }
+      100% { transform: scale(1); }
     }
 
     .status-msg {
@@ -226,8 +299,11 @@
 
     @media (prefers-reduced-motion: reduce) {
       button[type="submit"],
-      .tip {
+      .tip,
+      .generate-counter[data-bump],
+      .digit[data-up] {
         transition: none;
+        animation: none;
       }
     }
   </style>
@@ -252,10 +328,78 @@
     </section>
   </main>
 
+  <footer class="counter-footer">
+    <span class="generate-counter" aria-live="polite">
+      <strong id="generate-count">0</strong>
+    </span>
+    <span class="counter-label">username generated</span>
+  </footer>
+
   <script>
     const form = document.getElementById('generator-form');
     const errorStatus = document.getElementById('error-status');
     const resultsList = document.getElementById('results-list');
+    const generateCountEl = document.getElementById('generate-count');
+    let previousCountStr = '';
+    let displayedCount = 0;
+    let targetCount = 0;
+    let stepTimer = null;
+
+    function bumpBadge() {
+      const badge = generateCountEl.parentElement;
+      badge.removeAttribute('data-bump');
+      void badge.offsetWidth;
+      badge.setAttribute('data-bump', '');
+    }
+
+    function renderGenerateCount(value, animate) {
+      const nextStr = String(value);
+      const offset = nextStr.length - previousCountStr.length;
+      const frag = document.createDocumentFragment();
+
+      for (let i = 0; i < nextStr.length; i += 1) {
+        const ch = nextStr[i];
+        const prevIdx = i - offset;
+        const prevCh = prevIdx >= 0 ? previousCountStr[prevIdx] : '';
+        const span = document.createElement('span');
+        span.className = 'digit';
+        span.textContent = ch;
+        if (animate && ch !== prevCh) {
+          span.setAttribute('data-up', '');
+        }
+        frag.append(span);
+      }
+
+      generateCountEl.replaceChildren(frag);
+      previousCountStr = nextStr;
+    }
+
+    function stepNext() {
+      if (displayedCount >= targetCount) {
+        stepTimer = null;
+        return;
+      }
+      displayedCount += 1;
+      renderGenerateCount(displayedCount, true);
+      bumpBadge();
+      if (displayedCount < targetCount) {
+        stepTimer = setTimeout(stepNext, 450);
+      } else {
+        stepTimer = null;
+      }
+    }
+
+    function animateToCount(nextTarget) {
+      if (nextTarget <= targetCount) return;
+      targetCount = nextTarget;
+      if (targetCount - displayedCount > 25) {
+        displayedCount = targetCount - 20;
+        renderGenerateCount(displayedCount, false);
+      }
+      if (!stepTimer) {
+        stepNext();
+      }
+    }
 
     const timers = new WeakMap();
     let lastMessage = '';
@@ -361,8 +505,40 @@
           return;
         }
         renderUsernames(data.usernames || []);
+        if (typeof data.total_generated === 'number') {
+          animateToCount(data.total_generated);
+        }
       } catch {
         errorStatus.textContent = 'Tidak dapat terhubung ke server.';
+      }
+    }
+
+    async function loadInitialStats() {
+      try {
+        const res = await fetch('/api/stats');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (typeof data.total_generated === 'number') {
+          displayedCount = data.total_generated;
+          targetCount = data.total_generated;
+          renderGenerateCount(data.total_generated, false);
+        }
+      } catch {
+        // Ignore initial stats fetch error
+      }
+    }
+
+    async function pollStats() {
+      if (document.visibilityState !== 'visible') return;
+      try {
+        const res = await fetch('/api/stats');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (typeof data.total_generated === 'number') {
+          animateToCount(data.total_generated);
+        }
+      } catch {
+        // Ignore background polling error
       }
     }
 
@@ -371,7 +547,8 @@
       fetchAndRender();
     });
 
-    fetchAndRender();
+    loadInitialStats();
+    setInterval(pollStats, 3000);
   </script>
 </body>
 </html>
