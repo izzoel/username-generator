@@ -1,4 +1,4 @@
-# English Animal Username Generator (Python)
+# Username Generator (Colored Animal)
 
 Generator username berbahasa Inggris dalam Python yang selalu menghasilkan tepat 1 username kombinasi warna bahasa Inggris dan nama hewan dalam satu gaya gabungan huruf kecil (contoh: `redpanda`, `blackmonkey`, `goldensquid`).
 
